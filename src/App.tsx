@@ -23,7 +23,7 @@ import { preloadCharacterSprites } from './components/FolkSprites';
 import { QuestionModal } from './components/QuestionModal';
 import { VictoryModal } from './components/VictoryModal';
 import { ClassSettingsModal } from './components/ClassSettingsModal';
-import { GAME_LOGO_PATH, TitleScreen } from './components/TitleScreen';
+import { TitleScreen } from './components/TitleScreen';
 
 function createInitialGoats(names: string[]): GoatEntity[] {
   const tones: Array<'cream' | 'ivory' | 'warm'> = ['cream', 'ivory', 'warm'];
@@ -333,25 +333,16 @@ export default function App() {
 
       {/* Top Bar: Clean 3-zone header */}
       <header className="shrink-0 flex items-center justify-between gap-6 px-4 sm:px-6 h-14 sm:h-16 bg-[#B91C1C] text-[#FFFDF7] border-b-[4px] border-[#F59E0B] shadow-sm">
-        {/* Zone 1: Brand Logo + Wordmark */}
+        {/* Zone 1: Brand Wordmark */}
         <button
           type="button"
           onClick={() => {
             if (phase === 'IDLE') setPhase('TITLE');
           }}
-          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047] rounded-lg"
+          className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047] rounded-lg"
           title="Xem màn hình chào mừng"
         >
-          <img
-            src={GAME_LOGO_PATH}
-            alt="Logo Bịt Mắt Bắt Dê"
-            draggable={false}
-            referrerPolicy="no-referrer"
-            className="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow-[0_2px_4px_rgba(32,12,4,0.4)] shrink-0"
-          />
-          <span className="font-display text-lg sm:text-2xl font-extrabold tracking-tight">
-            Bịt Mắt Bắt Dê
-          </span>
+          Bịt Mắt Bắt Dê
         </button>
 
         {/* Zone 2: Unboxed Tabular Classroom Metrics */}
