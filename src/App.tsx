@@ -1,0 +1,522 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Maximize2,
+  Minimize2,
+  Play,
+  RotateCcw,
+  Settings,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import {
+  FUN_CHALLENGES,
+  loadQuestions,
+  loadStudents,
+  saveQuestions,
+  saveStudents,
+} from './data/defaultData';
+import { GamePhase, GoatEntity, QuizQuestion, RoundRecord } from './types/game';
+import { soundEngine } from './utils/sound';
+import { ConfettiHandle, ConfettiOverlay } from './components/ConfettiOverlay';
+import { FIELD_BOUNDS, MeadowArena } from './components/MeadowArena';
+import { preloadCharacterSprites } from './components/FolkSprites';
+import { QuestionModal } from './components/QuestionModal';
+import { VictoryModal } from './components/VictoryModal';
+import { ClassSettingsModal } from './components/ClassSettingsModal';
+import { GAME_LOGO_PATH, TitleScreen } from './components/TitleScreen';
+
+function createInitialGoats(names: string[]): GoatEntity[] {
+  const tones: Array<'cream' | 'ivory' | 'warm'> = ['cream', 'ivory', 'warm'];
+  const count = names.length;
+  // Distribute goats evenly across a jittered grid inside the grassy clearing so names don't clump on load
+  const cols = Math.max(3, Math.ceil(Math.sqrt(count * 1.65)));
+  const rows = Math.max(2, Math.ceil(count / cols));
+  const spanX = FIELD_BOUNDS.maxX - FIELD_BOUNDS.minX;
+  const spanY = FIELD_BOUNDS.maxY - FIELD_BOUNDS.minY;
+
+  return names.map((name, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const cellW = spanX / cols;
+    const cellH = spanY / rows;
+    const jitterX = (Math.random() - 0.5) * cellW * 0.55;
+    const jitterY = (Math.random() - 0.5) * cellH * 0.55;
+    const x = Math.min(
+      FIELD_BOUNDS.maxX,
+      Math.max(FIELD_BOUNDS.minX, FIELD_BOUNDS.minX + (col + 0.5) * cellW + jitterX)
+    );
+    const y = Math.min(
+      FIELD_BOUNDS.maxY,
+      Math.max(FIELD_BOUNDS.minY, FIELD_BOUNDS.minY + (row + 0.5) * cellH + jitterY)
+    );
+    const vx = (Math.random() - 0.5) * 0.26;
+    const vy = (Math.random() - 0.5) * 0.2;
+
+    return {
+      id: idx,
+      name,
+      x,
+      y,
+      vx: Math.abs(vx) < 0.05 ? 0.12 : vx,
+      vy: Math.abs(vy) < 0.04 ? 0.09 : vy,
+      facingLeft: vx < 0,
+      safe: false,
+      coatTone: tones[idx % tones.length],
+      trotDelay: Number(((idx * 0.17) % 0.7).toFixed(2)),
+    };
+  });
+}
+
+export default function App() {
+  const [students, setStudents] = useState<string[]>(() => loadStudents());
+  const [allQuestions, setAllQuestions] = useState<QuizQuestion[]>(() => loadQuestions());
+
+  const [goats, setGoats] = useState<GoatEntity[]>(() => createInitialGoats(students));
+  const goatsRef = useRef<GoatEntity[]>(goats);
+
+  const [remainingQuestions, setRemainingQuestions] = useState<QuizQuestion[]>(() => [
+    ...allQuestions,
+  ]);
+  const remainingQuestionsRef = useRef<QuizQuestion[]>(remainingQuestions);
+  const [score, setScore] = useState(0);
+  const [records, setRecords] = useState<RoundRecord[]>([]);
+  const [phase, setPhase] = useState<GamePhase>('TITLE');
+
+  const [catcherPos, setCatcherPos] = useState({ x: 50, y: 56 });
+  const catcherPosRef = useRef({ x: 50, y: 56 });
+  const [catcherFacingLeft, setCatcherFacingLeft] = useState(false);
+  const [caughtGoatId, setCaughtGoatId] = useState<number | null>(null);
+  const [activeQuestion, setActiveQuestion] = useState<QuizQuestion | null>(null);
+  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [challengeText, setChallengeText] = useState<string | null>(null);
+
+  const [soundOn, setSoundOn] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const confettiRef = useRef<ConfettiHandle | null>(null);
+  const searchIntervalRef = useRef<number | null>(null);
+  const lockTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    preloadCharacterSprites();
+  }, []);
+
+  const clearTimers = useCallback(() => {
+    if (searchIntervalRef.current !== null) {
+      window.clearInterval(searchIntervalRef.current);
+      searchIntervalRef.current = null;
+    }
+    if (lockTimeoutRef.current !== null) {
+      window.clearTimeout(lockTimeoutRef.current);
+      lockTimeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearTimers();
+  }, [clearTimers]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const resetGameWithData = useCallback(
+    (nextStudents: string[], nextQuestions: QuizQuestion[]) => {
+      clearTimers();
+      const freshGoats = createInitialGoats(nextStudents);
+      const freshQuestions = [...nextQuestions];
+      goatsRef.current = freshGoats;
+      remainingQuestionsRef.current = freshQuestions;
+      setGoats(freshGoats);
+      setRemainingQuestions(freshQuestions);
+      setScore(0);
+      setRecords([]);
+      setPhase('IDLE');
+      catcherPosRef.current = { x: 50, y: 56 };
+      setCatcherPos({ x: 50, y: 56 });
+      setCatcherFacingLeft(false);
+      setCaughtGoatId(null);
+      setActiveQuestion(null);
+      setSelectedAnswer(null);
+      setChallengeText(null);
+    },
+    [clearTimers]
+  );
+
+  const handleResetGame = useCallback(() => {
+    resetGameWithData(students, allQuestions);
+  }, [resetGameWithData, students, allQuestions]);
+
+  const handleToggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    soundEngine.setEnabled(next);
+  };
+
+  const handleToggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
+  const startCatch = useCallback(() => {
+    if (phase !== 'IDLE') return;
+    if (remainingQuestionsRef.current.length === 0) {
+      setPhase('VICTORY');
+      return;
+    }
+
+    const available = goatsRef.current.filter((g) => !g.safe);
+    if (available.length === 0) {
+      setPhase('VICTORY');
+      return;
+    }
+
+    setPhase('SEARCHING');
+    let step = 0;
+    const totalSteps = 9;
+
+    const hop = () => {
+      const rx = 18 + Math.random() * 64;
+      const ry = 34 + Math.random() * 46;
+      setCatcherFacingLeft(rx < catcherPosRef.current.x);
+      catcherPosRef.current = { x: rx, y: ry };
+      setCatcherPos({ x: rx, y: ry });
+      soundEngine.playSearchStep(step);
+      step += 1;
+
+      if (step >= totalSteps) {
+        if (searchIntervalRef.current !== null) {
+          window.clearInterval(searchIntervalRef.current);
+          searchIntervalRef.current = null;
+        }
+
+        const currentAvailable = goatsRef.current.filter((g) => !g.safe);
+        const target =
+          currentAvailable[Math.floor(Math.random() * currentAvailable.length)];
+
+        setCatcherFacingLeft(target.x < catcherPosRef.current.x);
+        catcherPosRef.current = { x: target.x, y: target.y };
+        setCatcherPos({ x: target.x, y: target.y });
+        setCaughtGoatId(target.id);
+        setPhase('LOCKED');
+        soundEngine.playCatchLock();
+
+        lockTimeoutRef.current = window.setTimeout(() => {
+          const pool = remainingQuestionsRef.current;
+          if (pool.length === 0) {
+            setPhase('VICTORY');
+            return;
+          }
+          const qIdx = Math.floor(Math.random() * pool.length);
+          const picked = pool[qIdx];
+          const nextRem = [...pool.slice(0, qIdx), ...pool.slice(qIdx + 1)];
+          remainingQuestionsRef.current = nextRem;
+          setRemainingQuestions(nextRem);
+          setActiveQuestion(picked);
+          setSelectedAnswer(null);
+          setChallengeText(null);
+          setPhase('QUESTION');
+        }, 720);
+      }
+    };
+
+    hop();
+    searchIntervalRef.current = window.setInterval(hop, 210);
+  }, [phase]);
+
+  // Spacebar quick-catch while idle and Enter/Space to enter game from title screen
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (settingsOpen) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+
+      if (phase === 'TITLE' && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        setPhase('IDLE');
+        return;
+      }
+
+      if (e.code === 'Space' && phase === 'IDLE') {
+        e.preventDefault();
+        startCatch();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phase, settingsOpen, startCatch]);
+
+  const caughtGoat =
+    caughtGoatId !== null
+      ? goats.find((g) => g.id === caughtGoatId) ?? null
+      : null;
+
+  const handleSelectAnswer = useCallback(
+    (optionIdx: number) => {
+      if (selectedAnswer !== null || !activeQuestion || !caughtGoat) return;
+      setSelectedAnswer(optionIdx);
+
+      const isCorrect = optionIdx === activeQuestion.answer;
+
+      setRecords((prev) => [
+        ...prev,
+        {
+          studentName: caughtGoat.name,
+          questionText: activeQuestion.q,
+          tag: activeQuestion.tag,
+          correct: isCorrect,
+        },
+      ]);
+
+      if (isCorrect) {
+        setScore((s) => s + 10);
+        // Mark goat safe in both ref and state
+        goatsRef.current = goatsRef.current.map((g) =>
+          g.id === caughtGoat.id ? { ...g, safe: true } : g
+        );
+        setGoats([...goatsRef.current]);
+        soundEngine.playCorrect();
+        confettiRef.current?.launch(80);
+      } else {
+        const randomChallenge =
+          FUN_CHALLENGES[Math.floor(Math.random() * FUN_CHALLENGES.length)];
+        setChallengeText(randomChallenge);
+        soundEngine.playWrong();
+      }
+    },
+    [selectedAnswer, activeQuestion, caughtGoat]
+  );
+
+  const handleContinueAfterQuestion = useCallback(() => {
+    setCaughtGoatId(null);
+    setActiveQuestion(null);
+    setSelectedAnswer(null);
+    setChallengeText(null);
+
+    const anyAvailableGoat = goatsRef.current.some((g) => !g.safe);
+    if (remainingQuestions.length === 0 || !anyAvailableGoat) {
+      setPhase('VICTORY');
+      soundEngine.playVictoryFanfare();
+      confettiRef.current?.launch(120);
+    } else {
+      setPhase('IDLE');
+    }
+  }, [remainingQuestions.length]);
+
+  const handleSaveSettings = (
+    nextStudents: string[],
+    nextQuestions: QuizQuestion[]
+  ) => {
+    saveStudents(nextStudents);
+    saveQuestions(nextQuestions);
+    setStudents(nextStudents);
+    setAllQuestions(nextQuestions);
+    setSettingsOpen(false);
+    resetGameWithData(nextStudents, nextQuestions);
+  };
+
+  const totalQuestions = allQuestions.length;
+  const safeCount = goats.filter((g) => g.safe).length;
+  const currentQuestionNumber = totalQuestions - remainingQuestions.length;
+
+  return (
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#F4EFE4] text-[#2B1D12]">
+      <ConfettiOverlay ref={confettiRef} />
+
+      {/* Top Bar: Clean 3-zone header */}
+      <header className="shrink-0 flex items-center justify-between gap-6 px-4 sm:px-6 h-14 sm:h-16 bg-[#B91C1C] text-[#FFFDF7] border-b-[4px] border-[#F59E0B] shadow-sm">
+        {/* Zone 1: Brand Logo + Wordmark */}
+        <button
+          type="button"
+          onClick={() => {
+            if (phase === 'IDLE') setPhase('TITLE');
+          }}
+          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047] rounded-lg"
+          title="Xem màn hình chào mừng"
+        >
+          <img
+            src={GAME_LOGO_PATH}
+            alt="Logo Bịt Mắt Bắt Dê"
+            draggable={false}
+            referrerPolicy="no-referrer"
+            className="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow-[0_2px_4px_rgba(32,12,4,0.4)] shrink-0"
+          />
+          <span className="font-display text-lg sm:text-2xl font-extrabold tracking-tight">
+            Bịt Mắt Bắt Dê
+          </span>
+        </button>
+
+        {/* Zone 2: Unboxed Tabular Classroom Metrics */}
+        <div className="hidden md:flex items-center gap-3 text-sm font-semibold text-[#FEF3C7] tabular-nums whitespace-nowrap">
+          <span>
+            Điểm lớp: <strong className="text-white font-extrabold">{score}</strong>
+          </span>
+          <span className="text-[#FCD34D]/70" aria-hidden="true">·</span>
+          <span>
+            Còn <strong className="text-white font-extrabold">{remainingQuestions.length}/{totalQuestions}</strong> câu
+          </span>
+          <span className="text-[#FCD34D]/70" aria-hidden="true">·</span>
+          <span>
+            Đã an toàn: <strong className="text-white font-extrabold">{safeCount}/{goats.length}</strong>
+          </span>
+        </div>
+
+        {/* Zone 3: Crisp Functional Utility Controls */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            disabled={phase === 'SEARCHING' || phase === 'LOCKED'}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFDF7] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
+          >
+            <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Cài đặt lớp</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-label={soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFDF7] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
+          >
+            {soundOn ? (
+              <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <VolumeX className="w-4 h-4 shrink-0 text-[#FCA5A5]" aria-hidden="true" />
+            )}
+            <span className="hidden lg:inline">{soundOn ? 'Âm thanh' : 'Đã tắt'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleFullscreen}
+            aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFDF7] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="hidden lg:inline">
+              {isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Compact Stats Strip */}
+      <div className="md:hidden shrink-0 flex items-center justify-center gap-3 px-4 py-1.5 bg-[#FAF4E8] border-b border-[#E7D5B8] text-xs font-semibold text-[#5C3A21] tabular-nums">
+        <span>Điểm: <strong className="text-[#991B1B]">{score}</strong></span>
+        <span aria-hidden="true">·</span>
+        <span>Còn: <strong>{remainingQuestions.length}/{totalQuestions} câu</strong></span>
+        <span aria-hidden="true">·</span>
+        <span>An toàn: <strong className="text-[#15803D]">{safeCount}</strong></span>
+      </div>
+
+      {/* Main Focal Anchor: Interactive Storybook Meadow Arena */}
+      <main className="flex-1 min-h-0 flex flex-col">
+        <MeadowArena
+          goats={goats}
+          goatsRef={goatsRef}
+          phase={phase}
+          catcherPos={catcherPos}
+          catcherFacingLeft={catcherFacingLeft}
+          caughtGoatId={caughtGoatId}
+        />
+      </main>
+
+      {/* Bottom Classroom Control Dock */}
+      <footer className="shrink-0 px-4 sm:px-6 py-3 bg-[#FAF4E8] border-t-2 border-[#E2D0B0] flex items-center justify-between gap-4">
+        <div className="hidden sm:block text-sm font-semibold text-[#5C3A21] min-w-[200px]">
+          {phase === 'SEARCHING'
+            ? 'Ông Bắt Dê đang đi tìm chú dê...'
+            : phase === 'LOCKED' && caughtGoat
+              ? `Đã bắt được bạn ${caughtGoat.name}!`
+              : ''}
+        </div>
+
+        {/* Single Dominant Primary CTA */}
+        <div className="flex items-center justify-center gap-3 mx-auto sm:mx-0">
+          <button
+            type="button"
+            onClick={startCatch}
+            disabled={phase !== 'IDLE'}
+            className="inline-flex items-center gap-2.5 px-8 sm:px-10 py-3 rounded-2xl bg-[#FACC15] hover:bg-[#F59E0B] text-[#2B1D12] border-[3px] border-[#991B1B] font-display text-lg sm:text-xl font-extrabold shadow-[0_5px_0_#991B1B] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_2px_0_#991B1B] transition-all whitespace-nowrap cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#B91C1C]"
+          >
+            <Play className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
+            <span>
+              {phase === 'SEARCHING'
+                ? 'Đang bắt dê...'
+                : phase === 'LOCKED'
+                  ? 'Bắt được rồi!'
+                  : 'Bắt dê ngay!'}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-end sm:min-w-[200px]">
+          <button
+            type="button"
+            onClick={handleResetGame}
+            disabled={phase === 'SEARCHING' || phase === 'LOCKED'}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FEF3C7] text-[#5C3A21] border border-[#D9C6A5] text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]"
+          >
+            <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Chơi lại</span>
+          </button>
+        </div>
+      </footer>
+
+      {/* Welcoming Title Screen with Game Logo */}
+      {phase === 'TITLE' && !settingsOpen && (
+        <TitleScreen
+          onStart={() => setPhase('IDLE')}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      )}
+
+      {/* Quiz Question Modal */}
+      {phase === 'QUESTION' && activeQuestion && caughtGoat && (
+        <QuestionModal
+          studentName={caughtGoat.name}
+          question={activeQuestion}
+          questionNumber={currentQuestionNumber}
+          totalQuestions={totalQuestions}
+          selectedIndex={selectedAnswer}
+          challengeText={challengeText}
+          onSelectAnswer={handleSelectAnswer}
+          onContinue={handleContinueAfterQuestion}
+        />
+      )}
+
+      {/* Victory Summary Modal */}
+      {phase === 'VICTORY' && (
+        <VictoryModal
+          score={score}
+          totalQuestions={totalQuestions}
+          records={records}
+          onPlayAgain={handleResetGame}
+        />
+      )}
+
+      {/* Teacher Class & Question Customization Modal */}
+      {settingsOpen && (
+        <ClassSettingsModal
+          students={students}
+          questions={allQuestions}
+          onSave={handleSaveSettings}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

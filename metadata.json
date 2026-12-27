@@ -1,0 +1,6 @@
+{
+  "name": "Bịt Mắt Bắt Dê - Trắc Nghiệm Lớp 1",
+  "description": "Trò chơi dân gian Bịt Mắt Bắt Dê kết hợp trắc nghiệm vui cho học sinh lớp 1 ngay trên lớp học.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
