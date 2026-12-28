@@ -1,4 +1,4 @@
-import { QuizQuestion } from '../types/game';
+import { CatcherSettings, QuizQuestion } from '../types/game';
 
 export const DEFAULT_STUDENT_NAMES: string[] = [
   'Nguyễn Minh Anh',
@@ -113,8 +113,54 @@ export const FUN_CHALLENGES: string[] = [
   'Làm động tác tai thỏ thật đáng yêu!',
 ];
 
+export const DEFAULT_CATCHER_SETTINGS: CatcherSettings = {
+  runSpeed: 3,
+  catchDurationSec: 2,
+};
+
+export const CATCHER_SPEED_PRESETS: Record<
+  1 | 2 | 3 | 4 | 5,
+  { label: string; stepMs: number; goatBoost: number }
+> = {
+  1: { label: 'Rất chậm', stepMs: 460, goatBoost: 1.3 },
+  2: { label: 'Chậm', stepMs: 330, goatBoost: 1.7 },
+  3: { label: 'Vừa phải', stepMs: 210, goatBoost: 2.1 },
+  4: { label: 'Nhanh', stepMs: 140, goatBoost: 2.6 },
+  5: { label: 'Siêu nhanh', stepMs: 95, goatBoost: 3.2 },
+};
+
 const STORAGE_STUDENTS_KEY = 'bm_bat_de_students_v1';
 const STORAGE_QUESTIONS_KEY = 'bm_bat_de_questions_v1';
+const STORAGE_CATCHER_KEY = 'bm_bat_de_catcher_settings_v1';
+
+export function loadCatcherSettings(): CatcherSettings {
+  try {
+    const raw = localStorage.getItem(STORAGE_CATCHER_KEY);
+    if (!raw) return { ...DEFAULT_CATCHER_SETTINGS };
+    const parsed = JSON.parse(raw);
+    const speed = Number(parsed?.runSpeed);
+    const dur = Number(parsed?.catchDurationSec);
+    const validSpeed =
+      speed >= 1 && speed <= 5
+        ? (Math.round(speed) as 1 | 2 | 3 | 4 | 5)
+        : DEFAULT_CATCHER_SETTINGS.runSpeed;
+    const validDur =
+      Number.isFinite(dur) && dur >= 0.5 && dur <= 20
+        ? Math.round(dur * 2) / 2
+        : DEFAULT_CATCHER_SETTINGS.catchDurationSec;
+    return { runSpeed: validSpeed, catchDurationSec: validDur };
+  } catch {
+    return { ...DEFAULT_CATCHER_SETTINGS };
+  }
+}
+
+export function saveCatcherSettings(settings: CatcherSettings): void {
+  try {
+    localStorage.setItem(STORAGE_CATCHER_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function loadStudents(): string[] {
   try {

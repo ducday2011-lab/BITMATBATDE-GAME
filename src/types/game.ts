@@ -33,3 +33,8 @@ export interface RoundRecord {
   tag: string;
   correct: boolean;
 }
+
+export interface CatcherSettings {
+  runSpeed: 1 | 2 | 3 | 4 | 5;
+  catchDurationSec: number;
+}

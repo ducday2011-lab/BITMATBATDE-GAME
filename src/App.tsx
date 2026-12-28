@@ -9,13 +9,22 @@ import {
   VolumeX,
 } from 'lucide-react';
 import {
+  CATCHER_SPEED_PRESETS,
   FUN_CHALLENGES,
+  loadCatcherSettings,
   loadQuestions,
   loadStudents,
+  saveCatcherSettings,
   saveQuestions,
   saveStudents,
 } from './data/defaultData';
-import { GamePhase, GoatEntity, QuizQuestion, RoundRecord } from './types/game';
+import {
+  CatcherSettings,
+  GamePhase,
+  GoatEntity,
+  QuizQuestion,
+  RoundRecord,
+} from './types/game';
 import { soundEngine } from './utils/sound';
 import { ConfettiHandle, ConfettiOverlay } from './components/ConfettiOverlay';
 import { FIELD_BOUNDS, MeadowArena } from './components/MeadowArena';
@@ -71,6 +80,10 @@ function createInitialGoats(names: string[]): GoatEntity[] {
 export default function App() {
   const [students, setStudents] = useState<string[]>(() => loadStudents());
   const [allQuestions, setAllQuestions] = useState<QuizQuestion[]>(() => loadQuestions());
+  const [catcherSettings, setCatcherSettings] = useState<CatcherSettings>(() =>
+    loadCatcherSettings()
+  );
+  const [chaseCountdown, setChaseCountdown] = useState<number | null>(null);
 
   const [goats, setGoats] = useState<GoatEntity[]>(() => createInitialGoats(students));
   const goatsRef = useRef<GoatEntity[]>(goats);
@@ -97,6 +110,7 @@ export default function App() {
 
   const confettiRef = useRef<ConfettiHandle | null>(null);
   const searchIntervalRef = useRef<number | null>(null);
+  const countdownIntervalRef = useRef<number | null>(null);
   const lockTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -108,10 +122,15 @@ export default function App() {
       window.clearInterval(searchIntervalRef.current);
       searchIntervalRef.current = null;
     }
+    if (countdownIntervalRef.current !== null) {
+      window.clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
     if (lockTimeoutRef.current !== null) {
       window.clearTimeout(lockTimeoutRef.current);
       lockTimeoutRef.current = null;
     }
+    setChaseCountdown(null);
   }, []);
 
   useEffect(() => {
@@ -180,11 +199,71 @@ export default function App() {
       return;
     }
 
+    const preset = CATCHER_SPEED_PRESETS[catcherSettings.runSpeed];
+    const stepMs = preset.stepMs;
+    const durationMs = Math.max(500, catcherSettings.catchDurationSec * 1000);
+    const endTime = performance.now() + durationMs;
+
     setPhase('SEARCHING');
+    setChaseCountdown(Math.ceil(durationMs / 1000));
+
+    countdownIntervalRef.current = window.setInterval(() => {
+      const remainingMs = endTime - performance.now();
+      if (remainingMs <= 0) {
+        setChaseCountdown(0);
+      } else {
+        setChaseCountdown(Math.ceil(remainingMs / 1000));
+      }
+    }, 100);
+
     let step = 0;
-    const totalSteps = 9;
+
+    const finishChase = () => {
+      if (searchIntervalRef.current !== null) {
+        window.clearInterval(searchIntervalRef.current);
+        searchIntervalRef.current = null;
+      }
+      if (countdownIntervalRef.current !== null) {
+        window.clearInterval(countdownIntervalRef.current);
+        countdownIntervalRef.current = null;
+      }
+      setChaseCountdown(null);
+
+      const currentAvailable = goatsRef.current.filter((g) => !g.safe);
+      const target =
+        currentAvailable[Math.floor(Math.random() * currentAvailable.length)];
+
+      setCatcherFacingLeft(target.x < catcherPosRef.current.x);
+      catcherPosRef.current = { x: target.x, y: target.y };
+      setCatcherPos({ x: target.x, y: target.y });
+      setCaughtGoatId(target.id);
+      setPhase('LOCKED');
+      soundEngine.playCatchLock();
+
+      lockTimeoutRef.current = window.setTimeout(() => {
+        const pool = remainingQuestionsRef.current;
+        if (pool.length === 0) {
+          setPhase('VICTORY');
+          return;
+        }
+        const qIdx = Math.floor(Math.random() * pool.length);
+        const picked = pool[qIdx];
+        const nextRem = [...pool.slice(0, qIdx), ...pool.slice(qIdx + 1)];
+        remainingQuestionsRef.current = nextRem;
+        setRemainingQuestions(nextRem);
+        setActiveQuestion(picked);
+        setSelectedAnswer(null);
+        setChallengeText(null);
+        setPhase('QUESTION');
+      }, 720);
+    };
 
     const hop = () => {
+      if (step > 0 && performance.now() >= endTime) {
+        finishChase();
+        return;
+      }
+
       const rx = 18 + Math.random() * 64;
       const ry = 34 + Math.random() * 46;
       setCatcherFacingLeft(rx < catcherPosRef.current.x);
@@ -192,46 +271,11 @@ export default function App() {
       setCatcherPos({ x: rx, y: ry });
       soundEngine.playSearchStep(step);
       step += 1;
-
-      if (step >= totalSteps) {
-        if (searchIntervalRef.current !== null) {
-          window.clearInterval(searchIntervalRef.current);
-          searchIntervalRef.current = null;
-        }
-
-        const currentAvailable = goatsRef.current.filter((g) => !g.safe);
-        const target =
-          currentAvailable[Math.floor(Math.random() * currentAvailable.length)];
-
-        setCatcherFacingLeft(target.x < catcherPosRef.current.x);
-        catcherPosRef.current = { x: target.x, y: target.y };
-        setCatcherPos({ x: target.x, y: target.y });
-        setCaughtGoatId(target.id);
-        setPhase('LOCKED');
-        soundEngine.playCatchLock();
-
-        lockTimeoutRef.current = window.setTimeout(() => {
-          const pool = remainingQuestionsRef.current;
-          if (pool.length === 0) {
-            setPhase('VICTORY');
-            return;
-          }
-          const qIdx = Math.floor(Math.random() * pool.length);
-          const picked = pool[qIdx];
-          const nextRem = [...pool.slice(0, qIdx), ...pool.slice(qIdx + 1)];
-          remainingQuestionsRef.current = nextRem;
-          setRemainingQuestions(nextRem);
-          setActiveQuestion(picked);
-          setSelectedAnswer(null);
-          setChallengeText(null);
-          setPhase('QUESTION');
-        }, 720);
-      }
     };
 
     hop();
-    searchIntervalRef.current = window.setInterval(hop, 210);
-  }, [phase]);
+    searchIntervalRef.current = window.setInterval(hop, stepMs);
+  }, [phase, catcherSettings]);
 
   // Spacebar quick-catch while idle and Enter/Space to enter game from title screen
   useEffect(() => {
@@ -314,15 +358,30 @@ export default function App() {
 
   const handleSaveSettings = (
     nextStudents: string[],
-    nextQuestions: QuizQuestion[]
+    nextQuestions: QuizQuestion[],
+    nextCatcher: CatcherSettings
   ) => {
+    const studentsChanged =
+      nextStudents.length !== students.length ||
+      nextStudents.some((name, idx) => name !== students[idx]);
+    const questionsChanged =
+      JSON.stringify(nextQuestions) !== JSON.stringify(allQuestions);
+
     saveStudents(nextStudents);
     saveQuestions(nextQuestions);
+    saveCatcherSettings(nextCatcher);
+
     setStudents(nextStudents);
     setAllQuestions(nextQuestions);
+    setCatcherSettings(nextCatcher);
     setSettingsOpen(false);
-    resetGameWithData(nextStudents, nextQuestions);
+
+    if (studentsChanged || questionsChanged) {
+      resetGameWithData(nextStudents, nextQuestions);
+    }
   };
+
+  const catcherPreset = CATCHER_SPEED_PRESETS[catcherSettings.runSpeed];
 
   const totalQuestions = allQuestions.length;
   const safeCount = goats.filter((g) => g.safe).length;
@@ -425,14 +484,18 @@ export default function App() {
           catcherPos={catcherPos}
           catcherFacingLeft={catcherFacingLeft}
           caughtGoatId={caughtGoatId}
+          catcherStepMs={catcherPreset.stepMs}
+          goatSearchBoost={catcherPreset.goatBoost}
         />
       </main>
 
       {/* Bottom Classroom Control Dock */}
       <footer className="shrink-0 px-4 sm:px-6 py-3 bg-[#FAF4E8] border-t-2 border-[#E2D0B0] flex items-center justify-between gap-4">
-        <div className="hidden sm:block text-sm font-semibold text-[#5C3A21] min-w-[200px]">
+        <div className="hidden sm:block text-sm font-semibold text-[#5C3A21] min-w-[200px] tabular-nums">
           {phase === 'SEARCHING'
-            ? 'Ông Bắt Dê đang đi tìm chú dê...'
+            ? chaseCountdown !== null && chaseCountdown > 0
+              ? `Ông Bắt Dê đang đuổi bắt... (${chaseCountdown}s)`
+              : 'Ông Bắt Dê đang sắp bắt được!'
             : phase === 'LOCKED' && caughtGoat
               ? `Đã bắt được bạn ${caughtGoat.name}!`
               : ''}
@@ -507,6 +570,7 @@ export default function App() {
         <ClassSettingsModal
           students={students}
           questions={allQuestions}
+          catcherSettings={catcherSettings}
           onSave={handleSaveSettings}
           onClose={() => setSettingsOpen(false)}
         />

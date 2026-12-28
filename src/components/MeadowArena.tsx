@@ -26,6 +26,8 @@ interface MeadowArenaProps {
   catcherPos: { x: number; y: number };
   catcherFacingLeft: boolean;
   caughtGoatId: number | null;
+  catcherStepMs: number;
+  goatSearchBoost: number;
 }
 
 export function MeadowArena({
@@ -35,6 +37,8 @@ export function MeadowArena({
   catcherPos,
   catcherFacingLeft,
   caughtGoatId,
+  catcherStepMs,
+  goatSearchBoost,
 }: MeadowArenaProps) {
   const [imgError, setImgError] = useState(false);
   const [bleatGoatId, setBleatGoatId] = useState<number | null>(null);
@@ -42,10 +46,15 @@ export function MeadowArena({
   const goatDomRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const spriteDomRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const phaseRef = useRef<GamePhase>(phase);
+  const goatSearchBoostRef = useRef<number>(goatSearchBoost);
 
   useEffect(() => {
     phaseRef.current = phase;
   }, [phase]);
+
+  useEffect(() => {
+    goatSearchBoostRef.current = goatSearchBoost;
+  }, [goatSearchBoost]);
 
   // 60fps smooth wandering physics directly updating DOM position and facing direction
   useEffect(() => {
@@ -64,7 +73,8 @@ export function MeadowArena({
         currentPhase === 'IDLE' ||
         currentPhase === 'SEARCHING'
       ) {
-        const speedBoost = currentPhase === 'SEARCHING' ? 2.1 : 1;
+        const speedBoost =
+          currentPhase === 'SEARCHING' ? goatSearchBoostRef.current : 1;
 
         for (let i = 0; i < list.length; i++) {
           const g = list[i];
@@ -173,13 +183,14 @@ export function MeadowArena({
         {(phase === 'SEARCHING' || phase === 'LOCKED') && (
           <div
             aria-hidden="true"
-            className="absolute pointer-events-none rounded-full border-4 border-[#FDE047]/85 bg-[#FEF08A]/20 transition-[left,top,transform] duration-200 ease-out"
+            className="absolute pointer-events-none rounded-full border-4 border-[#FDE047]/85 bg-[#FEF08A]/20 transition-[left,top,transform] ease-out"
             style={{
               left: `${catcherPos.x}%`,
               top: `${catcherPos.y}%`,
               width: phase === 'LOCKED' ? '164px' : '132px',
               height: phase === 'LOCKED' ? '164px' : '132px',
               transform: 'translate(-50%, -50%)',
+              transitionDuration: `${catcherStepMs}ms`,
               zIndex: 45,
             }}
           />
@@ -272,11 +283,12 @@ export function MeadowArena({
 
         {/* Ông Bắt Dê (Blindfolded Catcher) */}
         <div
-          className="absolute pointer-events-none flex flex-col items-center transition-[left,top] duration-200 ease-linear"
+          className="absolute pointer-events-none flex flex-col items-center transition-[left,top] ease-linear"
           style={{
             left: `${catcherPos.x}%`,
             top: `${catcherPos.y}%`,
             transform: 'translate(-50%, -50%)',
+            transitionDuration: `${catcherStepMs}ms`,
             zIndex: phase === 'LOCKED' ? 98 : 90,
           }}
         >

@@ -1,26 +1,53 @@
 import { useState } from 'react';
-import { Plus, RotateCcw, Save, Trash2, Users, BookOpen, X } from 'lucide-react';
-import { QuizQuestion } from '../types/game';
-import { DEFAULT_QUESTIONS, DEFAULT_STUDENT_NAMES } from '../data/defaultData';
+import {
+  BookOpen,
+  Gauge,
+  Plus,
+  RotateCcw,
+  Save,
+  Timer,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { CatcherSettings, QuizQuestion } from '../types/game';
+import {
+  CATCHER_SPEED_PRESETS,
+  DEFAULT_CATCHER_SETTINGS,
+  DEFAULT_QUESTIONS,
+  DEFAULT_STUDENT_NAMES,
+} from '../data/defaultData';
 
 interface ClassSettingsModalProps {
   students: string[];
   questions: QuizQuestion[];
-  onSave: (students: string[], questions: QuizQuestion[]) => void;
+  catcherSettings: CatcherSettings;
+  onSave: (
+    students: string[],
+    questions: QuizQuestion[],
+    catcherSettings: CatcherSettings
+  ) => void;
   onClose: () => void;
 }
+
+const DURATION_PRESETS = [1, 2, 3, 5, 8, 10];
+const SPEED_LEVELS: Array<1 | 2 | 3 | 4 | 5> = [1, 2, 3, 4, 5];
 
 export function ClassSettingsModal({
   students,
   questions,
+  catcherSettings,
   onSave,
   onClose,
 }: ClassSettingsModalProps) {
-  const [activeTab, setActiveTab] = useState<'students' | 'questions'>('students');
+  const [activeTab, setActiveTab] = useState<'students' | 'questions' | 'catcher'>('students');
   const [studentsText, setStudentsText] = useState(() => students.join('\n'));
   const [draftQuestions, setDraftQuestions] = useState<QuizQuestion[]>(() =>
     questions.map((q) => ({ ...q, options: [...q.options] as [string, string, string] }))
   );
+  const [draftCatcher, setDraftCatcher] = useState<CatcherSettings>(() => ({
+    ...catcherSettings,
+  }));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const parsedStudentCount = studentsText
@@ -73,6 +100,7 @@ export function ClassSettingsModal({
         options: [...q.options] as [string, string, string],
       }))
     );
+    setDraftCatcher({ ...DEFAULT_CATCHER_SETTINGS });
     setErrorMsg(null);
   };
 
@@ -107,7 +135,7 @@ export function ClassSettingsModal({
       return;
     }
 
-    onSave(cleanedNames, validQuestions);
+    onSave(cleanedNames, validQuestions, draftCatcher);
   };
 
   return (
@@ -122,10 +150,10 @@ export function ClassSettingsModal({
         <div className="flex items-center justify-between gap-4 px-6 py-4 bg-[#FAF4E8] border-b border-[#E7D5B8]">
           <div>
             <h2 id="settings-title" className="font-display text-xl font-extrabold text-[#2B1D12]">
-              Cài đặt danh sách lớp & bộ câu hỏi
+              Cài đặt lớp học & tốc độ chơi
             </h2>
             <p className="text-xs text-[#786552]">
-              Thay đổi được lưu trên máy và áp dụng cho lượt chơi mới
+              Mọi thay đổi đều được tự động lưu trên máy cho các lần mở sau
             </p>
           </div>
           <button
@@ -140,11 +168,11 @@ export function ClassSettingsModal({
 
         {/* Segmented Tabs */}
         <div className="px-6 pt-4 pb-3 border-b border-[#EFE5D1] flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-[#EFE5D1] rounded-xl">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#EFE5D1] rounded-xl flex-wrap">
             <button
               type="button"
               onClick={() => setActiveTab('students')}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
                 activeTab === 'students'
                   ? 'bg-[#FFFDF7] text-[#991B1B] shadow-xs'
                   : 'text-[#5C3A21] hover:text-[#2B1D12]'
@@ -156,7 +184,7 @@ export function ClassSettingsModal({
             <button
               type="button"
               onClick={() => setActiveTab('questions')}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
                 activeTab === 'questions'
                   ? 'bg-[#FFFDF7] text-[#991B1B] shadow-xs'
                   : 'text-[#5C3A21] hover:text-[#2B1D12]'
@@ -164,6 +192,18 @@ export function ClassSettingsModal({
             >
               <BookOpen className="w-4 h-4" aria-hidden="true" />
               <span>Câu hỏi ({draftQuestions.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('catcher')}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'catcher'
+                  ? 'bg-[#FFFDF7] text-[#991B1B] shadow-xs'
+                  : 'text-[#5C3A21] hover:text-[#2B1D12]'
+              }`}
+            >
+              <Gauge className="w-4 h-4" aria-hidden="true" />
+              <span>Ông Bắt Dê</span>
             </button>
           </div>
 
@@ -178,14 +218,14 @@ export function ClassSettingsModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5">
           {errorMsg && (
             <div className="mb-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-2.5 text-sm font-semibold text-[#991B1B]">
               {errorMsg}
             </div>
           )}
 
-          {activeTab === 'students' ? (
+          {activeTab === 'students' && (
             <div>
               <label
                 htmlFor="students-textarea"
@@ -205,7 +245,9 @@ export function ClassSettingsModal({
                 placeholder="Nguyễn Minh Anh&#10;Trần Gia Bảo&#10;..."
               />
             </div>
-          ) : (
+          )}
+
+          {activeTab === 'questions' && (
             <div className="space-y-4">
               {draftQuestions.map((item, idx) => (
                 <div
@@ -279,6 +321,123 @@ export function ClassSettingsModal({
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Thêm câu hỏi mới</span>
               </button>
+            </div>
+          )}
+
+          {activeTab === 'catcher' && (
+            <div className="space-y-6">
+              {/* Running Speed Setting */}
+              <div className="rounded-2xl border border-[#E7D5B8] bg-white p-5 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Gauge className="w-5 h-5 text-[#B91C1C]" aria-hidden="true" />
+                    <h3 className="text-base font-bold text-[#2B1D12]">
+                      Tốc độ chạy của Ông Bắt Dê
+                    </h3>
+                  </div>
+                  <span className="text-sm font-extrabold text-[#991B1B] tabular-nums">
+                    Mức {draftCatcher.runSpeed}/5 · {CATCHER_SPEED_PRESETS[draftCatcher.runSpeed].label}
+                  </span>
+                </div>
+
+                <input
+                  type="range"
+                  min={1}
+                  max={5}
+                  step={1}
+                  value={draftCatcher.runSpeed}
+                  onChange={(e) =>
+                    setDraftCatcher((prev) => ({
+                      ...prev,
+                      runSpeed: Number(e.target.value) as 1 | 2 | 3 | 4 | 5,
+                    }))
+                  }
+                  aria-label="Tốc độ chạy của Ông Bắt Dê"
+                  className="w-full accent-[#B91C1C] cursor-pointer"
+                />
+
+                <div className="grid grid-cols-5 gap-2">
+                  {SPEED_LEVELS.map((level) => {
+                    const active = draftCatcher.runSpeed === level;
+                    return (
+                      <button
+                        key={level}
+                        type="button"
+                        onClick={() =>
+                          setDraftCatcher((prev) => ({ ...prev, runSpeed: level }))
+                        }
+                        className={`px-2 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-[#B91C1C] text-white border-[#991B1B]'
+                            : 'bg-[#FAF4E8] text-[#5C3A21] border-[#E7D5B8] hover:bg-[#FEF3C7]'
+                        }`}
+                      >
+                        {CATCHER_SPEED_PRESETS[level].label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Catch Duration (Seconds before catching) */}
+              <div className="rounded-2xl border border-[#E7D5B8] bg-white p-5 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Timer className="w-5 h-5 text-[#B91C1C]" aria-hidden="true" />
+                    <h3 className="text-base font-bold text-[#2B1D12]">
+                      Số giây đuổi trước khi bắt dê
+                    </h3>
+                  </div>
+                  <span className="font-display text-xl font-extrabold text-[#991B1B] tabular-nums">
+                    {draftCatcher.catchDurationSec} giây
+                  </span>
+                </div>
+
+                <input
+                  type="range"
+                  min={1}
+                  max={15}
+                  step={0.5}
+                  value={draftCatcher.catchDurationSec}
+                  onChange={(e) =>
+                    setDraftCatcher((prev) => ({
+                      ...prev,
+                      catchDurationSec: Number(e.target.value),
+                    }))
+                  }
+                  aria-label="Số giây đuổi trước khi bắt dê"
+                  className="w-full accent-[#B91C1C] cursor-pointer"
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {DURATION_PRESETS.map((sec) => {
+                    const active = draftCatcher.catchDurationSec === sec;
+                    return (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() =>
+                          setDraftCatcher((prev) => ({
+                            ...prev,
+                            catchDurationSec: sec,
+                          }))
+                        }
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer tabular-nums whitespace-nowrap ${
+                          active
+                            ? 'bg-[#B91C1C] text-white border-[#991B1B]'
+                            : 'bg-[#FAF4E8] text-[#5C3A21] border-[#E7D5B8] hover:bg-[#FEF3C7]'
+                        }`}
+                      >
+                        {sec} giây
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="text-xs text-[#786552]">
+                  Tăng số giây lên 4–8 giây để cả lớp hồi hộp hò reo lâu hơn trước khi Ông Bắt Dê tóm được một bạn!
+                </p>
+              </div>
             </div>
           )}
         </div>
