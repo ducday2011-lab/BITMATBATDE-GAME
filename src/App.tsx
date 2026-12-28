@@ -24,6 +24,7 @@ import { QuestionModal } from './components/QuestionModal';
 import { VictoryModal } from './components/VictoryModal';
 import { ClassSettingsModal } from './components/ClassSettingsModal';
 import { TitleScreen } from './components/TitleScreen';
+import { OfflineNotice, PWAInstallButton } from './components/PWAInstallButton';
 
 function createInitialGoats(names: string[]): GoatEntity[] {
   const tones: Array<'cream' | 'ivory' | 'warm'> = ['cream', 'ivory', 'warm'];
@@ -362,6 +363,8 @@ export default function App() {
 
         {/* Zone 3: Crisp Functional Utility Controls */}
         <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton variant="header" />
+
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
@@ -508,6 +511,8 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
         />
       )}
+      {/* Offline Mode Status Banner (visible only when offline) */}
+      <OfflineNotice />
     </div>
   );
 }

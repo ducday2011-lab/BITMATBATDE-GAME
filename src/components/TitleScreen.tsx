@@ -1,4 +1,5 @@
 import { Play, Settings } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export const GAME_LOGO_PATH =
   '/assets/aistudio/ce358dff-0d42-4eb9-b7ad-0f2a69c6f281_190b2806.png';
@@ -48,6 +49,8 @@ export function TitleScreen({
             <Settings className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Cài đặt lớp</span>
           </button>
+
+          <PWAInstallButton variant="title" />
         </div>
       </div>
     </div>
