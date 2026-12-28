@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import { RoundRecord } from '../types/game';
 
-const VICTORY_BANNER_PATH = '/src/assets/images/victory_festival_banner_1798379477449.jpg';
+const VICTORY_BANNER_PATH = '/assets/images/victory_festival_banner_1798379477449.jpg';
 
 interface VictoryModalProps {
   score: number;

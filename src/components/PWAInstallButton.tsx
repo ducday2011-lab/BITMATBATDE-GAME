@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Download, Share, WifiOff, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Download, Share, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
@@ -92,17 +92,47 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
 
 export function OfflineNotice() {
   const isOnline = useOnlineStatus();
+  const [justCached, setJustCached] = useState(false);
 
-  if (isOnline) return null;
+  useEffect(() => {
+    let timer: number | undefined;
+    const onReady = () => {
+      setJustCached(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setJustCached(false), 6000);
+    };
+    window.addEventListener('pwa-offline-ready', onReady);
+    return () => {
+      window.removeEventListener('pwa-offline-ready', onReady);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed bottom-16 left-4 z-[420] inline-flex items-center gap-2 rounded-xl bg-[#2B1D12]/92 border border-[#F59E0B] px-3.5 py-2 text-xs font-semibold text-[#FEF3C7] shadow-lg"
-    >
-      <WifiOff className="w-4 h-4 text-[#FACC15] shrink-0" aria-hidden="true" />
-      <span>Chế độ ngoại tuyến — Đang dùng dữ liệu đã lưu trên máy</span>
-    </div>
-  );
+  if (!isOnline) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed bottom-16 left-4 z-[420] inline-flex items-center gap-2 rounded-xl bg-[#2B1D12]/92 border border-[#F59E0B] px-3.5 py-2 text-xs font-semibold text-[#FEF3C7] shadow-lg"
+      >
+        <WifiOff className="w-4 h-4 text-[#FACC15] shrink-0" aria-hidden="true" />
+        <span>Chế độ ngoại tuyến — Đang dùng dữ liệu đã lưu trên máy</span>
+      </div>
+    );
+  }
+
+  if (justCached) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed bottom-16 left-4 z-[420] inline-flex items-center gap-2 rounded-xl bg-[#14532D]/95 border border-[#4ADE80] px-3.5 py-2 text-xs font-semibold text-[#ECFDF5] shadow-lg"
+      >
+        <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" aria-hidden="true" />
+        <span>Đã lưu xong dữ liệu — Bây giờ có thể tắt mạng để chơi offline!</span>
+      </div>
+    );
+  }
+
+  return null;
 }

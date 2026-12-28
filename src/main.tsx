@@ -3,7 +3,12 @@ import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-// Register service worker immediately so all game assets cache for offline classroom play
-registerSW({immediate: true});
+// Register service worker immediately and notify the UI once offline precache finishes
+registerSW({
+  immediate: true,
+  onOfflineReady() {
+    window.dispatchEvent(new CustomEvent('pwa-offline-ready'));
+  },
+});
 
 createRoot(document.getElementById('root')!).render(<App />);

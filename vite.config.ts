@@ -12,12 +12,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: [
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-        ],
+        includeManifestIcons: false,
         manifest: {
           id: '/',
           name: 'Bịt Mắt Bắt Dê - Trắc Nghiệm Lớp 1',
@@ -52,19 +47,13 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
+          navigateFallback: '/index.html',
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
-          globIgnores: ['**/Screenshot_*'],
+          globIgnores: ['**/Screenshot_*', 'src/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          additionalManifestEntries: [
-            {
-              url: '/src/assets/images/meadow_field_bg_1798379476923.jpg',
-              revision: 'meadow-v1',
-            },
-            {
-              url: '/src/assets/images/victory_festival_banner_1798379477449.jpg',
-              revision: 'victory-v1',
-            },
-          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

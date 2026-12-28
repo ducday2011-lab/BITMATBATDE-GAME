@@ -9,7 +9,7 @@ import {
 } from './FolkSprites';
 import { soundEngine } from '../utils/sound';
 
-const MEADOW_BG_PATH = '/src/assets/images/meadow_field_bg_1798379476923.jpg';
+const MEADOW_BG_PATH = '/assets/images/meadow_field_bg_1798379476923.jpg';
 
 // Open grassy clearing bounds aligned to the generated meadow artwork
 export const FIELD_BOUNDS = {
