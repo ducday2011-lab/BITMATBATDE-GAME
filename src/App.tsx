@@ -388,57 +388,74 @@ export default function App() {
   const currentQuestionNumber = totalQuestions - remainingQuestions.length;
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#F4EFE4] text-[#2B1D12]">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#529636] text-[#2B1D12]">
       <ConfettiOverlay ref={confettiRef} />
 
-      {/* Top Bar: Clean 3-zone header */}
-      <header className="shrink-0 flex items-center justify-between gap-6 px-4 sm:px-6 h-14 sm:h-16 bg-[#B91C1C] text-[#FFFDF7] border-b-[4px] border-[#F59E0B] shadow-sm">
-        {/* Zone 1: Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => {
-            if (phase === 'IDLE') setPhase('TITLE');
-          }}
-          className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047] rounded-lg"
-          title="Xem màn hình chào mừng"
-        >
-          Bịt Mắt Bắt Dê
-        </button>
+      {/* Full-Screen Edge-to-Edge Interactive Meadow Arena */}
+      <main className="w-full h-full">
+        <MeadowArena
+          goats={goats}
+          goatsRef={goatsRef}
+          phase={phase}
+          catcherPos={catcherPos}
+          catcherFacingLeft={catcherFacingLeft}
+          caughtGoatId={caughtGoatId}
+          catcherStepMs={catcherPreset.stepMs}
+          goatSearchBoost={catcherPreset.goatBoost}
+        />
+      </main>
 
-        {/* Zone 2: Unboxed Tabular Classroom Metrics */}
-        <div className="hidden md:flex items-center gap-3 text-sm font-semibold text-[#FEF3C7] tabular-nums whitespace-nowrap">
-          <span>
-            Điểm lớp: <strong className="text-white font-extrabold">{score}</strong>
-          </span>
-          <span className="text-[#FCD34D]/70" aria-hidden="true">·</span>
-          <span>
-            Còn <strong className="text-white font-extrabold">{remainingQuestions.length}/{totalQuestions}</strong> câu
-          </span>
-          <span className="text-[#FCD34D]/70" aria-hidden="true">·</span>
-          <span>
-            Đã an toàn: <strong className="text-white font-extrabold">{safeCount}/{goats.length}</strong>
-          </span>
+      {/* Floating Top-Left Compact Scoreboard & Title (hidden on Title Screen) */}
+      {phase !== 'TITLE' && (
+        <div className="fixed top-3 left-3 sm:top-4 sm:left-4 z-[220] flex flex-wrap items-center gap-2 sm:gap-3 px-3.5 py-2 rounded-2xl bg-[#2B1D12]/68 backdrop-blur-md text-[#FFFDF7] shadow-[0_6px_18px_rgba(20,12,4,0.28)]">
+          <button
+            type="button"
+            onClick={() => {
+              if (phase === 'IDLE') setPhase('TITLE');
+            }}
+            className="font-display text-sm sm:text-base font-extrabold tracking-tight text-[#FDE047] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047] rounded"
+            title="Màn hình chào mừng"
+          >
+            Bịt Mắt Bắt Dê
+          </button>
+          <span className="text-white/35" aria-hidden="true">|</span>
+          <div className="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-semibold text-[#FEF3C7] tabular-nums whitespace-nowrap">
+            <span>
+              Điểm: <strong className="text-white font-extrabold">{score}</strong>
+            </span>
+            <span className="text-white/40" aria-hidden="true">·</span>
+            <span>
+              Còn <strong className="text-white font-extrabold">{remainingQuestions.length}/{totalQuestions}</strong>
+            </span>
+            <span className="hidden sm:inline text-white/40" aria-hidden="true">·</span>
+            <span className="hidden sm:inline">
+              An toàn: <strong className="text-[#86EFAC] font-extrabold">{safeCount}/{goats.length}</strong>
+            </span>
+          </div>
         </div>
+      )}
 
-        {/* Zone 3: Crisp Functional Utility Controls */}
-        <div className="flex items-center gap-2 shrink-0">
+      {/* Floating Top-Right Utility Buttons */}
+      {phase !== 'TITLE' && (
+        <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-[220] flex items-center gap-2">
           <PWAInstallButton variant="header" />
 
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
             disabled={phase === 'SEARCHING' || phase === 'LOCKED'}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFDF7] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
+            aria-label="Cài đặt lớp"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2B1D12]/68 hover:bg-[#2B1D12]/85 backdrop-blur-md text-[#FFFDF7] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(20,12,4,0.25)] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
           >
             <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">Cài đặt lớp</span>
+            <span className="hidden sm:inline">Cài đặt</span>
           </button>
 
           <button
             type="button"
             onClick={handleToggleSound}
             aria-label={soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFDF7] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2B1D12]/68 hover:bg-[#2B1D12]/85 backdrop-blur-md text-[#FFFDF7] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(20,12,4,0.25)] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
           >
             {soundOn ? (
               <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -452,7 +469,7 @@ export default function App() {
             type="button"
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFDF7] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2B1D12]/68 hover:bg-[#2B1D12]/85 backdrop-blur-md text-[#FFFDF7] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(20,12,4,0.25)] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
           >
             {isFullscreen ? (
               <Minimize2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -464,74 +481,52 @@ export default function App() {
             </span>
           </button>
         </div>
-      </header>
+      )}
 
-      {/* Mobile Compact Stats Strip */}
-      <div className="md:hidden shrink-0 flex items-center justify-center gap-3 px-4 py-1.5 bg-[#FAF4E8] border-b border-[#E7D5B8] text-xs font-semibold text-[#5C3A21] tabular-nums">
-        <span>Điểm: <strong className="text-[#991B1B]">{score}</strong></span>
-        <span aria-hidden="true">·</span>
-        <span>Còn: <strong>{remainingQuestions.length}/{totalQuestions} câu</strong></span>
-        <span aria-hidden="true">·</span>
-        <span>An toàn: <strong className="text-[#15803D]">{safeCount}</strong></span>
-      </div>
-
-      {/* Main Focal Anchor: Interactive Storybook Meadow Arena */}
-      <main className="flex-1 min-h-0 flex flex-col">
-        <MeadowArena
-          goats={goats}
-          goatsRef={goatsRef}
-          phase={phase}
-          catcherPos={catcherPos}
-          catcherFacingLeft={catcherFacingLeft}
-          caughtGoatId={caughtGoatId}
-          catcherStepMs={catcherPreset.stepMs}
-          goatSearchBoost={catcherPreset.goatBoost}
-        />
-      </main>
-
-      {/* Bottom Classroom Control Dock */}
-      <footer className="shrink-0 px-4 sm:px-6 py-3 bg-[#FAF4E8] border-t-2 border-[#E2D0B0] flex items-center justify-between gap-4">
-        <div className="hidden sm:block text-sm font-semibold text-[#5C3A21] min-w-[200px] tabular-nums">
-          {phase === 'SEARCHING'
-            ? chaseCountdown !== null && chaseCountdown > 0
-              ? `Ông Bắt Dê đang đuổi bắt... (${chaseCountdown}s)`
-              : 'Ông Bắt Dê đang sắp bắt được!'
-            : phase === 'LOCKED' && caughtGoat
-              ? `Đã bắt được bạn ${caughtGoat.name}!`
-              : ''}
-        </div>
-
-        {/* Single Dominant Primary CTA */}
-        <div className="flex items-center justify-center gap-3 mx-auto sm:mx-0">
-          <button
-            type="button"
-            onClick={startCatch}
-            disabled={phase !== 'IDLE'}
-            className="inline-flex items-center gap-2.5 px-8 sm:px-10 py-3 rounded-2xl bg-[#FACC15] hover:bg-[#F59E0B] text-[#2B1D12] border-[3px] border-[#991B1B] font-display text-lg sm:text-xl font-extrabold shadow-[0_5px_0_#991B1B] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_2px_0_#991B1B] transition-all whitespace-nowrap cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#B91C1C]"
-          >
-            <Play className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
-            <span>
+      {/* Floating Bottom Action Controls (no outer bar) */}
+      {phase !== 'TITLE' && (
+        <div className="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-[220] flex flex-col items-center gap-2 pointer-events-none">
+          {/* Live Chase Countdown / Catch Callout */}
+          {(phase === 'SEARCHING' || (phase === 'LOCKED' && caughtGoat)) && (
+            <div className="px-4 py-1.5 rounded-xl bg-[#2B1D12]/78 backdrop-blur-md text-[#FEF08A] text-sm font-bold shadow-lg tabular-nums whitespace-nowrap">
               {phase === 'SEARCHING'
-                ? 'Đang bắt dê...'
-                : phase === 'LOCKED'
-                  ? 'Bắt được rồi!'
-                  : 'Bắt dê ngay!'}
-            </span>
-          </button>
-        </div>
+                ? chaseCountdown !== null && chaseCountdown > 0
+                  ? `Ông Bắt Dê đang đuổi bắt... (${chaseCountdown}s)`
+                  : 'Ông Bắt Dê đang sắp bắt được!'
+                : `Đã bắt được bạn ${caughtGoat?.name}!`}
+            </div>
+          )}
 
-        <div className="flex items-center justify-end sm:min-w-[200px]">
-          <button
-            type="button"
-            onClick={handleResetGame}
-            disabled={phase === 'SEARCHING' || phase === 'LOCKED'}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-[#FEF3C7] text-[#5C3A21] border border-[#D9C6A5] text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]"
-          >
-            <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Chơi lại</span>
-          </button>
+          <div className="flex items-center gap-2.5 pointer-events-auto">
+            <button
+              type="button"
+              onClick={startCatch}
+              disabled={phase !== 'IDLE'}
+              className="inline-flex items-center gap-2.5 px-8 sm:px-10 py-3 rounded-2xl bg-[#FACC15] hover:bg-[#F59E0B] text-[#2B1D12] border-[3px] border-[#7C2D12] font-display text-lg sm:text-xl font-extrabold shadow-[0_5px_0_#7C2D12,0_10px_24px_rgba(20,12,4,0.34)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_2px_0_#7C2D12] transition-all whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#FFFDF7]"
+            >
+              <Play className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
+              <span>
+                {phase === 'SEARCHING'
+                  ? 'Đang bắt dê...'
+                  : phase === 'LOCKED'
+                    ? 'Bắt được rồi!'
+                    : 'Bắt dê ngay!'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetGame}
+              disabled={phase === 'SEARCHING' || phase === 'LOCKED'}
+              aria-label="Chơi lại"
+              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-[#FFFDF7]/92 hover:bg-[#FEF3C7] text-[#3B2416] border-2 border-[#7C2D12]/75 text-sm font-bold shadow-[0_4px_0_rgba(124,45,18,0.55),0_8px_18px_rgba(20,12,4,0.25)] active:translate-y-0.5 transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+            >
+              <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Chơi lại</span>
+            </button>
+          </div>
         </div>
-      </footer>
+      )}
 
       {/* Welcoming Title Screen with Game Logo */}
       {phase === 'TITLE' && !settingsOpen && (

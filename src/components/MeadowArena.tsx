@@ -11,12 +11,12 @@ import { soundEngine } from '../utils/sound';
 
 const MEADOW_BG_PATH = '/assets/images/meadow_field_bg_1798379476923.jpg';
 
-// Open grassy clearing bounds aligned to the generated meadow artwork
+// Open grassy clearing bounds aligned to the full-bleed meadow artwork
 export const FIELD_BOUNDS = {
-  minX: 8,
-  maxX: 92,
-  minY: 28,
-  maxY: 85,
+  minX: 7,
+  maxX: 93,
+  minY: 26,
+  maxY: 79,
 };
 
 interface MeadowArenaProps {
@@ -159,25 +159,23 @@ export function MeadowArena({
         : 'idle';
 
   return (
-    <div className="relative flex-1 min-h-0 w-full p-2.5 sm:p-3.5 bg-[#E7DEC8]">
-      {/* Bamboo Frame */}
-      <div className="relative w-full h-full rounded-[20px] border-[8px] border-[#8C5A2B] shadow-[inset_0_0_0_3px_#5E3A19,0_8px_24px_rgba(43,29,18,0.18)] overflow-hidden bg-gradient-to-b from-[#A8DE70] via-[#75BD4B] to-[#529636]">
-        {/* Generated Storybook Meadow Artwork */}
-        {!imgError && (
-          <img
-            src={MEADOW_BG_PATH}
-            alt="Cánh đồng cỏ làng quê Việt Nam"
-            referrerPolicy="no-referrer"
-            onError={() => setImgError(true)}
-            className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none"
-          />
-        )}
-
-        {/* Subtle sunlit center vignette so student nameplates stay super readable */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_50%_58%,rgba(255,253,240,0.14)_0%,rgba(24,52,18,0.08)_75%,rgba(24,52,18,0.22)_100%)]"
+    <div className="relative w-full h-full overflow-hidden bg-gradient-to-b from-[#A8DE70] via-[#75BD4B] to-[#529636]">
+      {/* Generated Storybook Meadow Artwork (100% edge-to-edge) */}
+      {!imgError && (
+        <img
+          src={MEADOW_BG_PATH}
+          alt="Cánh đồng cỏ làng quê Việt Nam"
+          referrerPolicy="no-referrer"
+          onError={() => setImgError(true)}
+          className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none"
         />
+      )}
+
+      {/* Subtle sunlit center vignette so student nameplates stay super readable */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_50%_54%,rgba(255,253,240,0.12)_0%,rgba(24,52,18,0.06)_75%,rgba(24,52,18,0.22)_100%)]"
+      />
 
         {/* Searching Spotlight Ring around Catcher */}
         {(phase === 'SEARCHING' || phase === 'LOCKED') && (
@@ -296,17 +294,9 @@ export function MeadowArena({
             state={catcherVisualState}
             facingLeft={catcherFacingLeft}
           />
-          <span className="-mt-1 px-2.5 py-0.5 rounded-md bg-[#B91C1C] text-[#FFFDF7] text-xs font-extrabold tracking-tight border-2 border-[#FEF08A] shadow-md whitespace-nowrap">
-            Ông Bắt Dê
-          </span>
-        </div>
-
-        {/* Subtle bottom-left meadow hint during idle */}
-        {phase === 'IDLE' && (
-          <div className="hidden sm:block absolute bottom-3 left-3 z-40 pointer-events-none rounded-lg bg-[#2B1D12]/72 backdrop-blur-xs px-3 py-1.5 text-xs font-medium text-[#FFFBEB]">
-            Mẹo: Nhấn <kbd className="font-mono font-bold text-[#FDE047]">Space</kbd> để bắt dê nhanh · Chạm vào chú dê để nghe tiếng kêu
-          </div>
-        )}
+        <span className="-mt-1 px-2.5 py-0.5 rounded-md bg-[#B91C1C] text-[#FFFDF7] text-xs font-extrabold tracking-tight border-2 border-[#FEF08A] shadow-md whitespace-nowrap">
+          Ông Bắt Dê
+        </span>
       </div>
     </div>
   );

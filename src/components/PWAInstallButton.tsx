@@ -30,7 +30,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
   const buttonClass =
     variant === 'title'
       ? 'inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-[#15803D] hover:bg-[#166534] text-white border-[2px] border-[#14532D] font-bold text-base shadow-[0_4px_0_#14532D] active:translate-y-0.5 transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#FACC15]'
-      : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FACC15] hover:bg-[#F59E0B] text-[#2B1D12] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF7]';
+      : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FACC15] hover:bg-[#F59E0B] text-[#2B1D12] text-xs sm:text-sm font-bold shadow-[0_6px_18px_rgba(20,12,4,0.25)] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF7]';
 
   return (
     <>
@@ -113,7 +113,7 @@ export function OfflineNotice() {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-16 left-4 z-[420] inline-flex items-center gap-2 rounded-xl bg-[#2B1D12]/92 border border-[#F59E0B] px-3.5 py-2 text-xs font-semibold text-[#FEF3C7] shadow-lg"
+        className="fixed bottom-4 left-4 z-[420] inline-flex items-center gap-2 rounded-xl bg-[#2B1D12]/88 backdrop-blur-md border border-[#F59E0B] px-3.5 py-2 text-xs font-semibold text-[#FEF3C7] shadow-lg"
       >
         <WifiOff className="w-4 h-4 text-[#FACC15] shrink-0" aria-hidden="true" />
         <span>Chế độ ngoại tuyến — Đang dùng dữ liệu đã lưu trên máy</span>
@@ -126,7 +126,7 @@ export function OfflineNotice() {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-16 left-4 z-[420] inline-flex items-center gap-2 rounded-xl bg-[#14532D]/95 border border-[#4ADE80] px-3.5 py-2 text-xs font-semibold text-[#ECFDF5] shadow-lg"
+        className="fixed bottom-4 left-4 z-[420] inline-flex items-center gap-2 rounded-xl bg-[#14532D]/92 backdrop-blur-md border border-[#4ADE80] px-3.5 py-2 text-xs font-semibold text-[#ECFDF5] shadow-lg"
       >
         <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" aria-hidden="true" />
         <span>Đã lưu xong dữ liệu — Bây giờ có thể tắt mạng để chơi offline!</span>
